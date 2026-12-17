@@ -43,7 +43,7 @@ function Casca({ titulo, frase, aviso, children }: { titulo: string; frase: Reac
           <p className="mb-6 mt-2 text-[var(--mute)] [overflow-wrap:anywhere]">{frase}</p>
           {aviso && <p role="alert" className="mb-5 rounded-2xl bg-[var(--soft)] px-4 py-3 text-[14px]">{aviso}</p>}
           {children}
-          <a href="/privacidade.html" className="mt-8 inline-flex min-h-11 items-center text-[13.5px] text-[var(--mute)] underline underline-offset-4">Política de Privacidade</a>
+          <a href="/privacidade.html" className="mt-4 flex min-h-11 w-fit items-center text-[13.5px] text-[var(--mute)] underline underline-offset-4">Política de Privacidade</a>
         </div>
       </section>
     </div>
