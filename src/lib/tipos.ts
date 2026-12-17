@@ -10,7 +10,12 @@ export interface Atleta {
 export interface Dispensa { id: string; atleta: string; motivo: string; data: string; por: string }
 export interface Acesso { email: string; nome: string; papel: Papel; tipo: string; categorias: CatId[]; entrou: string | null }
 export interface Movimento { id: string; texto: string; por: string; quando: string }
-export interface Dados { atletas: Atleta[]; dispensas: Dispensa[]; acessos: Acesso[]; movimentos: Movimento[] }
+export interface Pedido { email: string; nome: string; recusado: boolean; criado: string }
+/** Entrou, mas ninguém liberou ainda. */
+export interface Espera { espera: true; email: string; recusado: boolean }
+/** Como a pessoa liberada vai entrar. */
+export interface Entrada { senha?: string; convite?: boolean; aprovar?: boolean }
+export interface Dados { pedidos: Pedido[]; atletas: Atleta[]; dispensas: Dispensa[]; acessos: Acesso[]; movimentos: Movimento[] }
 
 export const CATS: { id: CatId; nome: string; aloja: boolean }[] = [
   { id: "iniciacao", nome: "Iniciação", aloja: false },

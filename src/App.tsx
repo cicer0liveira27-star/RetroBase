@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, LayoutDashboard, LogOut, Equal as Menu, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { PAPEIS, cat, catsDe, gere, CATS, type Acesso, type Dados } from "@/lib/tipos";
+import { PAPEIS, cat, catsDe, gere, CATS, type Acesso, type Dados, type Espera } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
 import { Icone, Marca, Nome } from "@/components/Marca";
 import { Avatar } from "@/components/ui/avatar";
-import { SignIn1 } from "@/components/ui/modern-stunning-sign-in";
+import { Esperando, SignIn1 } from "@/components/ui/modern-stunning-sign-in";
 import { Tema } from "@/components/ui/tema";
 import { Inicio } from "@/telas/Inicio";
 import { Categoria } from "@/telas/Categoria";
@@ -17,7 +17,7 @@ const rotaAtual = () => location.hash.slice(1) || "inicio";
 export interface TelaP { eu: Acesso; dados: Dados | null; avisar: (t: string) => void; recarregar: () => Promise<void> }
 
 export default function App() {
-  const [eu, setEu] = useState<Acesso | null | undefined>();
+  const [eu, setEu] = useState<Acesso | Espera | null | undefined>();
   const [aviso, setAviso] = useState("");
   const versao = useRef(0);
   const ver = useCallback(async () => {
@@ -25,12 +25,13 @@ export default function App() {
     try {
       const s = await api.sessao();
       if (v !== versao.current) return;
-      if (s === "sem-acesso") { setAviso("Este e-mail ainda não tem acesso. Peça a um Master ou Admin para liberar."); await api.sair(); setEu(null); }
-      else { if (s) setAviso(""); setEu(s); }
+      if (s) setAviso("");
+      setEu(s);
     } catch (e) { if (v === versao.current) { setAviso((e as Error).message); setEu(null); } }
   }, []);
   useEffect(() => { void ver(); return api.aoTrocarSessao(() => void ver()); }, [ver]);
   if (eu === undefined) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Abrindo"><Marca className="h-16 animate-pulse" /></div>;
+  if (eu && "espera" in eu) return <Esperando e={eu} ver={ver} />;
   return eu ? <Dentro key={eu.email} eu={eu} /> : <SignIn1 aviso={aviso} />;
 }
 
@@ -72,7 +73,7 @@ function Dentro({ eu }: { eu: Acesso }) {
         </div>
       </header>
       <AnimatePresence>{menu && !largo && <motion.button key="v" type="button" tabIndex={-1} aria-label="Fechar o menu" onClick={() => setMenu(false)} className="fixed inset-0 z-[35] cursor-default bg-black/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}</AnimatePresence>
-      <AnimatePresence initial={false}>{menu && <MenuFlutuante key="m" eu={eu} tela={tela} fixo={largo} />}</AnimatePresence>
+      <AnimatePresence initial={false}>{menu && <MenuFlutuante key="m" eu={eu} tela={tela} fixo={largo} pedidos={dados?.pedidos.filter((x) => !x.recusado).length ?? 0} />}</AnimatePresence>
       <main className="miolo">
         {api.demo && <p className="mb-5 rounded-2xl bg-[var(--soft)] px-4 py-2.5 text-[14px]">Demonstração: os atletas são fictícios e ficam só neste navegador.</p>}
         {erro && <div role="alert" className="painel mb-5 flex flex-wrap items-center gap-3"><span className="flex-1 font-semibold text-[var(--bad)]">{erro}</span><button type="button" className="bt linha" onClick={() => void recarregar()}>Tentar de novo</button></div>}
@@ -85,10 +86,10 @@ function Dentro({ eu }: { eu: Acesso }) {
   );
 }
 
-function MenuFlutuante({ eu, tela, fixo }: { eu: Acesso; tela: string; fixo: boolean }) {
+function MenuFlutuante({ eu, tela, fixo, pedidos }: { pedidos: number; eu: Acesso; tela: string; fixo: boolean }) {
   const [ab, setAb] = useState(true);
   const trilho = <motion.span layoutId="trilho" className="trilho" transition={{ type: "spring", bounce: 0, duration: 0.45 }} />;
-  const item = (id: string, nome: string, I: typeof Users) => <a href={"#" + id} className={cn("it", tela === id && "on")} aria-current={tela === id ? "page" : undefined}>{tela === id && trilho}<I className="ic" strokeWidth={1.8} /><span>{nome}</span></a>;
+  const item = (id: string, nome: string, I: typeof Users) => <a href={"#" + id} className={cn("it", tela === id && "on")} aria-current={tela === id ? "page" : undefined}>{tela === id && trilho}<I className="ic" strokeWidth={1.8} /><span>{nome}</span>{id === "acessos" && pedidos > 0 && <b aria-label={`${pedidos} pedidos de acesso`} className="rounded-full bg-[var(--ouro)] px-2 text-[12.5px] font-bold leading-[22px] text-[#171206]">{pedidos}</b>}</a>;
   return (
     <motion.aside aria-label="Menu" className={cn("flut", fixo && "fixo")} initial={{ opacity: 0, scale: 0.95, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: -6, transition: { duration: 0.14 } }} transition={{ type: "spring", bounce: 0, duration: 0.35 }}>
       <nav aria-label="Páginas">

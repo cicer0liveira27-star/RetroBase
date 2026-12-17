@@ -1,17 +1,20 @@
 import { criar as criarDemo } from "./demo";
 import { criar as criarSupa } from "./supa";
-import type { Acesso, Atleta, Dados, Papel } from "./tipos";
+import type { Acesso, Atleta, Dados, Entrada, Espera, Papel } from "./tipos";
 
 /** O que as telas precisam do banco. Há duas versões: Supabase e demonstração. */
 export interface Api {
   demo: boolean;
   /** Diz se a entrada com Google está ligada no banco. */
   google(): Promise<boolean>;
-  /** null = ninguém entrou; "sem-acesso" = entrou, mas o e-mail não foi liberado. */
-  sessao(): Promise<Acesso | null | "sem-acesso">;
+  /** null = ninguém entrou; Espera = tem conta, mas ainda não foi liberado. */
+  sessao(): Promise<Acesso | Espera | null>;
   aoTrocarSessao(f: () => void): () => void;
   aoMudarDados(f: () => void): () => void;
   entrar(email: string, senha: string): Promise<void>;
+  criarConta(nome: string, email: string, senha: string): Promise<void>;
+  verConvite(codigo: string): Promise<{ email: string; nome: string }>;
+  aceitarConvite(codigo: string, senha: string): Promise<void>;
   entrarDemo(papel: Papel): Promise<void>;
   entrarGoogle(): Promise<void>;
   trocarSenha(nova: string): Promise<void>;
@@ -21,8 +24,9 @@ export interface Api {
   salvarAtleta(a: Atleta, foto?: Blob | null): Promise<void>;
   dispensar(id: string, motivo: string): Promise<void>;
   excluirAtleta(id: string): Promise<void>;
-  /** senha: cria o login ou troca a senha da pessoa. */
-  salvarAcesso(a: Acesso, novo: boolean, senha?: string): Promise<void>;
+  /** Devolve o código do convite quando pedido. */
+  salvarAcesso(a: Acesso, novo: boolean, entrada: Entrada): Promise<string | undefined>;
+  recusarPedido(email: string): Promise<void>;
   excluirAcesso(email: string): Promise<void>;
 }
 
@@ -31,6 +35,9 @@ const chave = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
 
 /** A demonstração continua disponível ao lado do banco real: nada do que se faz nela chega ao Supabase. */
 const CH = "garra.demonstracao";
+/* Quem abre um convite sai da demonstração. */
+if (temConvite()) { try { localStorage.removeItem(CH); } catch { /* sem memória no navegador */ } }
+function temConvite() { return /^#convite-/.test(location.hash); }
 const guarda = (() => { try { return localStorage.getItem(CH) === "1"; } catch { return false; } })();
 export const temBanco = !!(url && chave);
 export function usarDemo(liga: boolean) {

@@ -13,7 +13,7 @@ function semente(): Dados {
   const S = "Menezes,Tavares,Queiroz,Barreto,Lacerda,Monteiro,Sampaio,Peixoto,Bezerra,Falcão,Galvão,Siqueira,Amorim,Vasconcelos,Brandão,Paiva,Correia,Leal,Nogueira,Dantas,Lins".split(",");
   const P = [["Goleiro"], ["Zagueiro"], ["Volante", "Meia"], ["Lateral Direito"], ["Extremo"], ["Atacante"], ["Meia"], ["Lateral Esquerdo", "Extremo"], ["Zagueiro", "Volante"], ["Atacante", "Extremo"], ["Volante"]];
   const M = ["Boa técnica, mas com dificuldade na recomposição defensiva. Três treinos observados.", "Chegou sem ritmo de jogo e cansou no segundo treino.", "Dificuldade no passe sob pressão. Orientado a voltar no próximo período de testes.", "Já temos três atletas da mesma idade na posição."];
-  const d: Dados = { atletas: [], dispensas: [], movimentos: [], acessos: [
+  const d: Dados = { pedidos: [{ email: "rafaela@demo", nome: "Rafaela Dantas", recusado: false, criado: new Date().toISOString() }], atletas: [], dispensas: [], movimentos: [], acessos: [
     { email: "master@demo", nome: "Master da demonstração", papel: "master", tipo: "", categorias: [], entrou: hoje() },
     { email: "admin@demo", nome: "Admin da demonstração", papel: "admin", tipo: "", categorias: [], entrou: hoje() },
     { email: "comissao@demo", nome: "Treinador da demonstração", papel: "comissao", tipo: "Treinador", categorias: ["sub-15", "sub-17"], entrou: hoje() },
@@ -34,6 +34,7 @@ function semente(): Dados {
 export function criar(): Api {
   let d: Dados;
   try { d = JSON.parse(le(CH) || "null") || semente(); } catch { d = semente(); }
+  d.pedidos ??= [];
   const ouvintes = new Set<() => void>(), dados = new Set<() => void>();
   const eu = () => { const p = le(CS) as Papel | null; return (p && PAPEIS[p] && d.acessos.find((a) => a.email === p + "@demo")) || null; };
   const grava = () => {
@@ -55,6 +56,9 @@ export function criar(): Api {
     aoTrocarSessao(f) { ouvintes.add(f); return () => ouvintes.delete(f); },
     aoMudarDados(f) { dados.add(f); return () => dados.delete(f); },
     async entrar() { await esperar(500); banco(); },
+    async criarConta() { await esperar(400); banco(); },
+    async verConvite() { return banco(); },
+    async aceitarConvite() { banco(); },
     async entrarGoogle() { banco(); },
     async trocarSenha() { await esperar(500); banco(); },
     async entrarDemo(p) { localStorage.setItem(CS, p); ouvintes.forEach((f) => f()); },
@@ -64,6 +68,7 @@ export function criar(): Api {
       const r = structuredClone(d), p = eu();
       const vale = (a: Atleta) => !p?.categorias.length || p.categorias.includes(a.categoria);
       r.atletas = r.atletas.filter((a) => vale(a) && (p?.papel !== "pessoa" || a.status === "elenco")).map((a) => ({ ...a, fotoUrl: a.foto ?? undefined }));
+      if (p?.papel !== "master" && p?.papel !== "admin") r.pedidos = [];
       if (p?.papel === "pessoa") { r.dispensas = []; r.movimentos = []; }
       return r;
     },
@@ -84,10 +89,12 @@ export function criar(): Api {
       const a = d.atletas.find((x) => x.id === id);
       await muda(() => { d.atletas = d.atletas.filter((x) => x.id !== id); d.dispensas = d.dispensas.filter((x) => x.atleta !== id); }, `${a?.nome} foi excluído`);
     },
-    async salvarAcesso(a: Acesso, novo) {
+    async salvarAcesso(a: Acesso, novo, entrada) {
       if (novo && d.acessos.some((x) => x.email === a.email)) throw new Error("Este e-mail já tem acesso.");
-      await muda(() => { if (novo) d.acessos.push(a); else d.acessos = d.acessos.map((x) => (x.email === a.email ? a : x)); });
+      await muda(() => { if (novo) d.acessos.push(a); else d.acessos = d.acessos.map((x) => (x.email === a.email ? a : x)); d.pedidos = d.pedidos.filter((x) => x.email !== a.email); });
+      return entrada.convite ? "exemplo-da-demonstracao" : undefined;
     },
+    async recusarPedido(email) { await muda(() => { d.pedidos = d.pedidos.map((x) => (x.email === email ? { ...x, recusado: true } : x)); }); },
     async excluirAcesso(email) { await muda(() => { d.acessos = d.acessos.filter((x) => x.email !== email); }); },
   };
 }
