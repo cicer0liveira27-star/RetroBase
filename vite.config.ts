@@ -6,5 +6,5 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   plugins: [react(), tailwind()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  build: { chunkSizeWarningLimit: 900 },
+  build: { chunkSizeWarningLimit: 900, rollupOptions: { input: ["index.html", "privacidade.html"] } },
 });
