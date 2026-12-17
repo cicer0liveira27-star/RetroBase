@@ -1,0 +1,105 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Api } from "./api";
+import type { Acesso, Atleta } from "./tipos";
+
+const ERROS: [RegExp, string][] = [
+  [/invalid login|invalid.*credential/i, "E-mail ou senha incorretos."],
+  [/not confirmed/i, "Este login ainda não foi liberado. Peça a um Master ou Admin."],
+  [/password.*(least|short|weak)|weak.*password/i, "A senha é fraca. Use pelo menos 8 caracteres."],
+  [/different from the old/i, "A senha nova precisa ser diferente da atual."],
+  [/rate|too many|security purposes/i, "Muitas tentativas. Aguarde um pouco e tente de novo."],
+  [/duplicate key/i, "Este e-mail já tem acesso."],
+  [/row-level|permission denied|no rows|0 rows|multiple \(or no\)/i, "Seu perfil não permite esta ação."],
+  [/ultimo_master/i, "Precisa existir pelo menos um Master."],
+  [/schema cache|does not exist/i, "O banco ainda não foi preparado: falta rodar o arquivo schema.sql no Supabase."],
+  [/fetch|network/i, "Sem conexão com o banco. Confira a internet."],
+];
+const falha = (m: string) => new Error(ERROS.find(([r]) => r.test(m))?.[1] ?? "Não deu para concluir: " + m);
+
+export function criar(url: string, chave: string, google: boolean): Api {
+  const s = createClient(url, chave);
+  async function q<R extends { data: unknown; error: { message: string } | null }>(p: PromiseLike<R>): Promise<NonNullable<R["data"]>> {
+    const { data, error } = await p;
+    if (error) throw falha(error.message);
+    return data as NonNullable<R["data"]>;
+  }
+  /** O banco devolve no máximo 1000 linhas por vez. */
+  async function tudo<T>(tabela: string, ordem: string): Promise<T[]> {
+    const r: T[] = [];
+    for (let i = 0; ; i += 1000) {
+      const l = (await q(s.from(tabela).select("*").order(ordem).order(tabela === "acessos" ? "nome" : "id").range(i, i + 999))) as T[];
+      r.push(...l);
+      if (l.length < 1000) return r;
+    }
+  }
+  return {
+    demo: false, google,
+    async sessao() {
+      const { data } = await s.auth.getSession();
+      if (!data.session) return null;
+      const r = await q(s.rpc("registrar_entrada")) as Acesso[];
+      return r[0] ?? "sem-acesso";
+    },
+    aoTrocarSessao(f) {
+      const { data } = s.auth.onAuthStateChange((ev) => {
+        if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(f, 0);
+      });
+      return () => data.subscription.unsubscribe();
+    },
+    aoMudarDados(f) {
+      let t: ReturnType<typeof setTimeout>;
+      const avisa = () => { clearTimeout(t); t = setTimeout(f, 250); };
+      const c = s.channel("garra");
+      for (const table of ["atletas", "dispensas", "acessos"]) c.on("postgres_changes", { event: "*", schema: "public", table }, avisa);
+      c.subscribe();
+      const volta = () => { if (!document.hidden) avisa(); };
+      document.addEventListener("visibilitychange", volta);
+      return () => { clearTimeout(t); document.removeEventListener("visibilitychange", volta); void s.removeChannel(c); };
+    },
+    async entrar(email, password) { await q(s.auth.signInWithPassword({ email, password })); },
+    async entrarDemo() {},
+    async entrarGoogle() { await q(s.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } })); },
+    async trocarSenha(password) { await q(s.auth.updateUser({ password })); },
+    async sair() { await s.auth.signOut(); },
+    async carregar() {
+      const [atletas, dispensas, acessos, movimentos] = await Promise.all([
+        tudo<Atleta>("atletas", "nome"), tudo<any>("dispensas", "criado"), tudo<Acesso>("acessos", "papel"),
+        q(s.from("movimentos").select("*").order("quando", { ascending: false }).limit(12)) as Promise<any[]>,
+      ]);
+      const fotos = atletas.flatMap((a) => (a.foto ? [a.foto] : []));
+      const links = new Map<string, string>();
+      for (let i = 0; i < fotos.length; i += 200) {
+        const { data } = await s.storage.from("fotos").createSignedUrls(fotos.slice(i, i + 200), 43200);
+        data?.forEach((x) => x.path && x.signedUrl && links.set(x.path, x.signedUrl));
+      }
+      return { atletas: atletas.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), dispensas: dispensas.reverse(), acessos, movimentos };
+    },
+    async salvarAtleta(a, foto) {
+      const id = a.id || crypto.randomUUID();
+      const l = { nome: a.nome, categoria: a.categoria, posicoes: a.posicoes, status: a.status, bid: a.bid, alojado: a.alojado };
+      if (a.id) await q(s.from("atletas").update(l).eq("id", id).select("id").single());
+      else await q(s.from("atletas").insert({ id, ...l }).select("id").single());
+      if (foto === undefined) return;
+      let novo: string | null = null;
+      if (foto) { novo = `${id}/${Date.now()}.jpg`; await q(s.storage.from("fotos").upload(novo, foto, { contentType: "image/jpeg", cacheControl: "31536000" })); }
+      await q(s.from("atletas").update({ foto: novo }).eq("id", id).select("id").single());
+      if (a.foto) await s.storage.from("fotos").remove([a.foto]);
+    },
+    async dispensar(id, motivo) { const { error } = await s.rpc("dispensar", { p_id: id, p_motivo: motivo }); if (error) throw falha(error.message); },
+    async excluirAtleta(id) {
+      const { data } = await s.storage.from("fotos").list(id);
+      if (data?.length) await s.storage.from("fotos").remove(data.map((x) => `${id}/${x.name}`));
+      await q(s.from("atletas").delete().eq("id", id).select("id").single());
+    },
+    async salvarAcesso(a, novo, senha) {
+      const { entrou: _, ...acesso } = a;
+      const { data, error } = await s.functions.invoke("acesso", { body: { acesso, novo, senha } });
+      if (error) {
+        const r = await (error.context as Response | undefined)?.json?.().catch(() => null);
+        throw falha(r?.erro ?? error.message);
+      }
+      if (data?.erro) throw falha(data.erro);
+    },
+    async excluirAcesso(email) { await q(s.from("acessos").delete().eq("email", email).select("email").single()); },
+  };
+}
