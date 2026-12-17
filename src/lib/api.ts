@@ -5,7 +5,8 @@ import type { Acesso, Atleta, Dados, Papel } from "./tipos";
 /** O que as telas precisam do banco. Há duas versões: Supabase e demonstração. */
 export interface Api {
   demo: boolean;
-  google: boolean;
+  /** Diz se a entrada com Google está ligada no banco. */
+  google(): Promise<boolean>;
   /** null = ninguém entrou; "sem-acesso" = entrou, mas o e-mail não foi liberado. */
   sessao(): Promise<Acesso | null | "sem-acesso">;
   aoTrocarSessao(f: () => void): () => void;
@@ -38,5 +39,5 @@ export function usarDemo(liga: boolean) {
 }
 
 export const api: Api = temBanco && !guarda
-  ? criarSupa(url!, chave!, import.meta.env.VITE_LOGIN_GOOGLE === "1")
+  ? criarSupa(url!, chave!)
   : criarDemo();

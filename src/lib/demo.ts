@@ -50,7 +50,7 @@ export function criar(): Api {
   const banco = () => { throw new Error("O banco ainda não foi ligado. Por enquanto, entre pela demonstração."); };
   addEventListener("storage", (e) => { if (e.key === CH && e.newValue) { d = JSON.parse(e.newValue); dados.forEach((f) => f()); } });
   return {
-    demo: true, google: false,
+    demo: true, async google() { return false; },
     async sessao() { return eu(); },
     aoTrocarSessao(f) { ouvintes.add(f); return () => ouvintes.delete(f); },
     aoMudarDados(f) { dados.add(f); return () => dados.delete(f); },

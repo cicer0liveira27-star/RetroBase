@@ -16,7 +16,7 @@ const ERROS: [RegExp, string][] = [
 ];
 const falha = (m: string) => new Error(ERROS.find(([r]) => r.test(m))?.[1] ?? "Não deu para concluir: " + m);
 
-export function criar(url: string, chave: string, google: boolean): Api {
+export function criar(url: string, chave: string): Api {
   const s = createClient(url, chave);
   async function q<R extends { data: unknown; error: { message: string } | null }>(p: PromiseLike<R>): Promise<NonNullable<R["data"]>> {
     const { data, error } = await p;
@@ -33,7 +33,10 @@ export function criar(url: string, chave: string, google: boolean): Api {
     }
   }
   return {
-    demo: false, google,
+    demo: false,
+    async google() {
+      try { return !!(await (await fetch(url + "/auth/v1/settings", { headers: { apikey: chave } })).json()).external?.google; } catch { return false; }
+    },
     async sessao() {
       const { data } = await s.auth.getSession();
       if (!data.session) return null;

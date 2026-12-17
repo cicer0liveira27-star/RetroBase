@@ -32,14 +32,14 @@ export function useProgresso() {
 }
 export type Progresso = ReturnType<typeof useProgresso>;
 
-export function BotaoProgresso({ p, children, className, type = "submit", onClick }: { p: Progresso; children: ReactNode; className?: string; type?: "submit" | "button"; onClick?: () => void }) {
+export function BotaoProgresso({ p, children, className, type = "submit", onClick, cor = "bg-[var(--ouro)] text-[#171206] hover:bg-[#f9c65d]" }: { cor?: string; p: Progresso; children: ReactNode; className?: string; type?: "submit" | "button"; onClick?: () => void }) {
   const w = useTransform(p.v, (x) => `${x * 100}%`);
   const indo = p.fase === "indo";
   return (
     <span className={cn("relative grid min-h-[50px] place-items-center", className)}>
       <motion.button type={type} onClick={onClick} disabled={p.fase !== "parado"} aria-busy={indo} initial={false}
         animate={{ height: indo ? 12 : 50 }} transition={{ type: "spring", bounce: 0, duration: 0.38 }}
-        className={cn("relative w-full overflow-hidden rounded-full px-6 font-[650] transition-colors", indo ? "bg-[var(--line2)]" : p.fase === "feito" ? "bg-[var(--verde)] text-white" : "bg-[var(--ouro)] text-[#171206] hover:bg-[#f9c65d]")}>
+        className={cn("relative w-full overflow-hidden rounded-full px-6 font-[650] transition-colors", indo ? "bg-[var(--line2)]" : p.fase === "feito" ? "bg-[var(--verde)] text-white" : cor)}>
         {indo && <motion.span role="progressbar" aria-label="Salvando" className="absolute inset-y-0 left-0 rounded-full bg-[var(--ouro)]" style={{ width: w }} />}
         <AnimatePresence mode="popLayout" initial={false}>
           {!indo && <motion.span key={p.fase} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="relative inline-flex items-center justify-center gap-2 whitespace-nowrap">

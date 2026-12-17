@@ -29,7 +29,8 @@ export function Inicio({ eu, dados }: TelaP) {
     { t: "Pendência BID", n: el.length - ok, d: "registros a resolver" }];
   return (
     <>
-      <h1 className="mb-6">{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, <i>{eu.nome.split(" ")[0]}</i></h1>
+      <h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, <i>{eu.nome.split(" ")[0]}</i></h1>
+      <p className="mb-6 mt-2 text-[var(--mute)]">Elenco, alojamento e BID das categorias de base.</p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-12">
         {kpis.map((k, i) => (
           <section key={k.t} className={cn("painel flex min-h-[158px] flex-col", i === 0 && "hero", kpis.length === 4 ? "xl:col-span-3" : "xl:col-span-4", kpis.length === 3 && i === 2 && "max-xl:col-span-2")}>

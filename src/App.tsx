@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Equal as Menu, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { PAPEIS, cat, catsDe, gere, CATS, type Acesso, type Dados } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
-import { Marca } from "@/components/Marca";
+import { Icone, Marca, Nome } from "@/components/Marca";
 import { Avatar } from "@/components/ui/avatar";
 import { SignIn1 } from "@/components/ui/modern-stunning-sign-in";
 import { Tema } from "@/components/ui/tema";
@@ -65,8 +65,8 @@ function Dentro({ eu }: { eu: Acesso }) {
   return (
     <div className={cn(menu && largo && "fixado")}>
       <header className="topo">
-        <button ref={btMenu} type="button" className="redondo" aria-label={menu ? "Fechar o menu" : "Abrir o menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X strokeWidth={1.9} /> : <Menu strokeWidth={1.9} />}</button>
-        <a href="#inicio" className="flex min-h-11 items-center gap-2.5 text-[19px] font-extrabold tracking-[-.03em]"><Marca className="h-7 w-[38px]" /><span className="whitespace-nowrap max-[359px]:sr-only">Retrô Base</span></a>
+        <button ref={btMenu} type="button" className="redondo sm:!px-[18px]" aria-label={menu ? "Fechar o menu" : "Abrir o menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X strokeWidth={1.9} /> : <Menu strokeWidth={1.9} />}<span className="text-[15px] max-sm:hidden">Menu</span></button>
+        <a href="#inicio" className="flex min-h-11 items-center gap-2.5"><Icone className="h-[34px] w-[34px] rounded-[10px]" /><Nome className="text-[18px] font-extrabold tracking-[-.02em] max-[339px]:sr-only" parte="text-[var(--marca)]" /></a>
         <div className="ml-auto flex items-center gap-2"><Tema />
           <a href="#conta" aria-label="Minha conta" className="hidden min-h-11 items-center gap-2.5 sm:flex"><Avatar nome={eu.nome} className="h-11 w-11 rounded-full !bg-[var(--panel)] text-sm" /><span className="hidden leading-tight lg:block"><b className="block font-semibold">{eu.nome}</b><span className="text-[13px] text-[var(--mute)]">{PAPEIS[eu.papel].nome}</span></span></a>
         </div>

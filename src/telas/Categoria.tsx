@@ -44,7 +44,7 @@ export function Categoria({ id, eu, dados, avisar, recarregar }: TelaP & { id: C
   return (
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h1>{id === "iniciacao" ? <i>Iniciação</i> : <>Sub <i>{c.nome.slice(4)}</i></>}</h1>
+        <div><h1>{id === "iniciacao" ? <i>Iniciação</i> : <>Sub <i>{c.nome.slice(4)}</i></>}</h1><p className="mt-2 text-[var(--mute)]">{ed ? `Atletas, avaliações${c.aloja ? ", alojamento" : ""} e dispensas.` : "Atletas do elenco."}</p></div>
         {ed && <div className="flex gap-2 max-sm:w-full [&>*]:max-sm:flex-1"><button type="button" className="bt linha max-sm:!px-2.5 max-[370px]:text-[13.5px] max-[370px]:!px-1.5" onClick={() => setJan({ tipo: "avaliar" })}><ClipboardPlus strokeWidth={1.9} className="max-sm:hidden" />Cadastrar avaliação</button><button type="button" className="bt max-sm:!px-2.5 max-[370px]:text-[13.5px] max-[370px]:!px-1.5" onClick={() => setJan({ tipo: "novo" })}><UserPlus strokeWidth={1.9} className="max-sm:hidden" />Adicionar atleta</button></div>}
       </div>
       {cats.length > 1 && <Abas rotulo="Categorias" className="mb-5" ops={cats.map((x) => ({ id: x.id, nome: x.nome }))} valor={id} trocar={(v) => { location.hash = v; }} />}
