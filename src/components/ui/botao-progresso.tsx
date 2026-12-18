@@ -32,7 +32,7 @@ export function useProgresso() {
 }
 export type Progresso = ReturnType<typeof useProgresso>;
 
-export function BotaoProgresso({ p, children, className, type = "submit", onClick, cor = "bg-[var(--ouro)] text-[#171206] hover:bg-[#f9c65d]" }: { cor?: string; p: Progresso; children: ReactNode; className?: string; type?: "submit" | "button"; onClick?: () => void }) {
+export function BotaoProgresso({ p, children, className, type = "submit", onClick, cor = "bg-[var(--ouro)] text-[#171206] hover:bg-[#f8c158]" }: { cor?: string; p: Progresso; children: ReactNode; className?: string; type?: "submit" | "button"; onClick?: () => void }) {
   const w = useTransform(p.v, (x) => `${x * 100}%`);
   const indo = p.fase === "indo";
   return (

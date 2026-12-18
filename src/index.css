@@ -1,11 +1,11 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-tema=escuro] *));
 
-/* Cores da marca: grafite, aço, prata e ouro */
-:root{--login:#f2f4f6;--bg:#e9ecf0;--panel:#fff;--panel2:#f1f3f6;--fg:#141a22;--mute:#586370;--line:#dce1e7;--line2:#c3cad3;--marca:#875800;--soft:#fdf1d8;--hachura:#8793a1;--bad:#bd2a20;--sombra:0 1px 2px #141a220a,0 10px 26px -16px #141a2233;
---ouro:#f3b63f;--ouro2:#d58e18;--grafite:#141a22;--verde:#1b7f45;--verm:#c8281e;--azul:#1f62c9;--amar:#ffd23f;
+/* Cores do Retrô: azul-marinho, branco e dourado */
+:root{--login:#f1f5fb;--bg:#e6ecf6;--panel:#fff;--panel2:#eff3fa;--fg:#0b1f4d;--mute:#4f5f7e;--line:#d7e0ee;--line2:#b9c6db;--marca:#8a5600;--soft:#fdf0d3;--hachura:#7b8fb3;--bad:#bd2a20;--sombra:0 1px 2px #0b1f4d0d,0 10px 26px -16px #0b1f4d40;
+--ouro:#f0ad33;--ouro2:#d18c12;--grafite:#0b1f4d;--verde:#1b7f45;--verm:#c8281e;--azul:#2a72db;--amar:#ffd23f;
 --f:"Manrope Variable",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Instrument Serif",Georgia,serif;--topo:72px;--r:20px;--sol:cubic-bezier(.2,.8,.2,1);color-scheme:light}
-[data-tema=escuro]{--login:#0f151c;--bg:#0d1218;--panel:#171f28;--panel2:#212b36;--fg:#eef1f4;--mute:#a1adb9;--line:#283340;--line2:#42505f;--marca:#f3b63f;--soft:#33291a;--hachura:#64748a;--bad:#ff8a80;--sombra:none;color-scheme:dark}
+[data-tema=escuro]{--login:#061436;--bg:#050f2e;--panel:#0c1f4e;--panel2:#152d68;--fg:#f1f5fb;--mute:#a9b9d8;--line:#203a75;--line2:#41609f;--marca:#f0ad33;--soft:#3a3122;--hachura:#6482bb;--bad:#ff8a80;--sombra:none;color-scheme:dark}
 @layer base{
 html{-webkit-text-size-adjust:100%;scroll-padding-top:90px}
 body{margin:0;background:var(--bg);color:var(--fg);font:500 15px/1.5 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -31,7 +31,7 @@ h2{font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.3}
 .miolo{max-width:1560px;margin:auto;padding:14px max(22px,env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
 .fixado .miolo{padding-left:308px;max-width:1830px}
 .painel{background:var(--panel);border-radius:var(--r);box-shadow:var(--sombra);padding:20px;min-width:0}
-.hero{color:#171206;background:radial-gradient(90% 90% at 100% 100%,#ffdc8c,transparent 62%),linear-gradient(140deg,var(--ouro),#e09f29)}
+.hero{color:#171206;background:radial-gradient(90% 90% at 100% 100%,#ffd585,transparent 62%),linear-gradient(140deg,var(--ouro),#e2991a)}
 .hachura{background:repeating-linear-gradient(-45deg,var(--hachura) 0 2.4px,transparent 2.4px 8px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hachura) 45%,transparent)}
 .num{font-weight:700;letter-spacing:-.045em;line-height:1}
 .bt{min-height:46px;padding:0 20px;border-radius:99px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;background:var(--fg);color:var(--bg);transition:background-color .2s,opacity .2s}
@@ -43,7 +43,7 @@ h2{font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.3}
 select.campo{appearance:none;padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(-45deg,transparent 50%,var(--mute) 50%);background-size:6px 6px;background-position:right 21px center,right 15px center;background-repeat:no-repeat}
 .rot{display:block;font-size:14px;font-weight:650;margin-bottom:7px}.erro{color:var(--bad);font-size:14px;font-weight:600;margin-top:7px}
 .tag{font-size:13px;font-weight:700;line-height:1;padding:9px 10px 8px;border-radius:0 0 7px 7px;color:#fff}
-.t-ok{background:var(--verde)}.t-pend{background:var(--verm)}.t-aloj{background:var(--azul)}.t-nao{background:var(--amar);color:#141a22}
+.t-ok{background:var(--verde)}.t-pend{background:var(--verm)}.t-aloj{background:var(--azul)}.t-nao{background:var(--amar);color:#0b1f4d}
 .chip{min-height:44px;padding:0 14px;border-radius:99px;background:var(--panel2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:14.5px;font-weight:600}.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);box-shadow:none}
 dialog{margin:auto;border:0;padding:0;background:var(--panel);color:var(--fg);border-radius:24px;width:min(540px,calc(100vw - 32px));max-height:min(92dvh,860px);overflow:auto;overscroll-behavior:contain;box-shadow:0 30px 90px -20px #000a}
 dialog[open]{animation:sobe .28s var(--sol)}dialog::backdrop{background:#080c11a8;backdrop-filter:blur(3px)}

@@ -1,13 +1,13 @@
 @import "@fontsource-variable/manrope";
-:root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#0f151c);--fg:light-dark(#141a22,#eef1f4);--mute:light-dark(#465260,#b3bec9);--ouro:light-dark(#875800,#f3b63f)}
+:root{color-scheme:light dark;--bg:light-dark(#f1f5fb,#061436);--fg:light-dark(#0b1f4d,#f1f5fb);--mute:light-dark(#42526f,#b6c5e1);--ouro:light-dark(#8a5600,#f0ad33)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--mute);font:500 16px/1.65 "Manrope Variable",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-header{background:#141c26;padding:18px max(22px,calc(50vw - 340px))}
+header{background:#04225a;padding:18px max(22px,calc(50vw - 340px))}
 header a{display:inline-flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-size:20px;font-weight:800;letter-spacing:-.03em}
-header img{border-radius:11px;margin-right:0}header span{color:#f3b63f;margin-left:-12px}
+header img{border-radius:11px;margin-right:0}header span{color:#f0ad33;margin-left:-12px}
 main{max-width:724px;margin:auto;padding:36px 22px 72px}
 h1{color:var(--fg);font-size:clamp(32px,6vw,44px);line-height:1.1;letter-spacing:-.035em;font-weight:600;margin:0 0 8px}
 h2{color:var(--fg);font-size:20px;letter-spacing:-.02em;margin:34px 0 8px}
 p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:20px}li{margin:5px 0}
 main a{color:var(--ouro);font-weight:650;overflow-wrap:anywhere}
-:focus-visible{outline:2px solid #f3b63f;outline-offset:3px}
+:focus-visible{outline:2px solid #f0ad33;outline-offset:3px}
