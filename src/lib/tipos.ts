@@ -8,6 +8,7 @@ export interface Atleta {
   foto: string | null; fotoUrl?: string; entrada: string;
 }
 export interface Dispensa { id: string; atleta: string; motivo: string; data: string; por: string }
+export interface Anotacao { id: string; atleta: string; texto: string; por: string; autor: string; criado: string }
 export interface Acesso { email: string; nome: string; papel: Papel; tipo: string; categorias: CatId[]; entrou: string | null; foto?: string | null; fotoUrl?: string }
 export interface Movimento { id: string; texto: string; por: string; quando: string }
 export interface Pedido { email: string; nome: string; recusado: boolean; criado: string }
@@ -15,7 +16,7 @@ export interface Pedido { email: string; nome: string; recusado: boolean; criado
 export interface Espera { espera: true; email: string; recusado: boolean }
 /** Como a pessoa liberada vai entrar. */
 export interface Entrada { senha?: string; convite?: boolean; aprovar?: boolean }
-export interface Dados { pedidos: Pedido[]; atletas: Atleta[]; dispensas: Dispensa[]; acessos: Acesso[]; movimentos: Movimento[] }
+export interface Dados { pedidos: Pedido[]; atletas: Atleta[]; dispensas: Dispensa[]; anotacoes: Anotacao[]; acessos: Acesso[]; movimentos: Movimento[] }
 
 export const CATS: { id: CatId; nome: string; aloja: boolean }[] = [
   { id: "iniciacao", nome: "Iniciação", aloja: false },

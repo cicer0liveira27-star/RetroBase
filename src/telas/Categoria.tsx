@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, ClipboardPlus, Pencil, RotateCcw, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Camera, ChevronDown, ClipboardPlus, Pencil, RotateCcw, Trash2, UserMinus, UserPlus } from "lucide-react";
 import type { TelaP } from "@/App";
+import { Anotacoes, DataNota, VAZIO, comTexto } from "@/components/Anotacoes";
+import { Exportar, type Recorte } from "@/components/Exportar";
 import { Abas, Desliza } from "@/components/ui/abas-deslizantes";
 import { Avatar } from "@/components/ui/avatar";
 import { BotaoProgresso, useProgresso } from "@/components/ui/botao-progresso";
@@ -9,7 +11,7 @@ import { BuscaLupa } from "@/components/ui/busca-lupa";
 import { Janela } from "@/components/ui/janela";
 import { api } from "@/lib/api";
 import { prepararFoto } from "@/lib/foto";
-import { CATS, POSICOES, cat, catsDe, edita, gere, type Atleta, type CatId, type Dispensa } from "@/lib/tipos";
+import { CATS, POSICOES, cat, catsDe, edita, gere, type Acesso, type Anotacao, type Atleta, type CatId, type Dispensa } from "@/lib/tipos";
 import { cn, dataBr, hoje, plural, semAcento } from "@/lib/utils";
 import { Conta2 } from "./Inicio";
 
@@ -39,6 +41,8 @@ export function Categoria({ id, eu, dados, avisar, recarregar }: TelaP & { id: C
   const lista = doGrupo.filter((a) => (!b || semAcento(a.nome).includes(b)) && (!pos || a.posicoes.includes(pos))).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
   const extras = [...new Set(daCat.flatMap((a) => a.posicoes))].filter((p) => !POSICOES.includes(p)).sort();
   const motivos = useMemo(() => { const m = new Map<string, Dispensa>(); for (const d of dados?.dispensas ?? []) if (!m.has(d.atleta)) m.set(d.atleta, d); return m; }, [dados]);
+  const notas = useMemo(() => { const m = new Map<string, Anotacao[]>(); for (const n of dados?.anotacoes ?? []) m.set(n.atleta, [...(m.get(n.atleta) ?? []), n]); return m; }, [dados]);
+  const recortes: Recorte[] = [...(b || pos ? [{ id: "tela", nome: `${GR[gv].nome}, com o filtro da tela`, atletas: lista }] : []), { id: "grupo", nome: gv === "total" ? "Elenco" : GR[gv].nome, atletas: doGrupo }, ...(gv === "total" ? [] : [{ id: "elenco", nome: "Elenco", atletas: daCat.filter(GR.total.f) }]), { id: "tudo", nome: "Todos, com avaliações e dispensas", atletas: daCat }];
   const feito = async (t: string, vai?: G) => { if (vai) { setG(vai); setQ(""); setPos(""); } setJan(null); avisar(t); };
 
   return (
@@ -66,19 +70,20 @@ export function Categoria({ id, eu, dados, avisar, recarregar }: TelaP & { id: C
           <h2 className="mr-auto" aria-live="polite">{dados ? (b || pos ? `${lista.length} de ${plural(doGrupo.length, GR[gv].um, GR[gv].v)}` : plural(lista.length, GR[gv].um, GR[gv].v)) : "Carregando"}</h2>
           <div className="flex items-center gap-2.5"><select aria-label="Filtrar por posição" value={pos} onChange={(e) => setPos(e.target.value)} className="campo !min-h-[54px] !w-[200px] min-w-[124px] max-sm:!w-auto max-sm:flex-1 !rounded-full !bg-[var(--panel)] !shadow-[var(--sombra)]"><option value="">Posição</option>{[...POSICOES, ...extras].map((p) => <option key={p}>{p}</option>)}</select>
           <BuscaLupa valor={q} trocar={setQ} rotulo="Buscar por nome" /></div>
+          {ed && <Exportar onde={c.nome} recortes={recortes} dados={dados} quem={eu.nome} className="!min-h-[54px] !bg-[var(--panel)] max-sm:order-last" />}
         </div>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-3 sm:gap-4">
           {!dados ? Array.from({ length: 8 }, (_, i) => <li key={"o" + i} aria-hidden="true" className="painel !pt-0"><div className="flex gap-2"><span className="osso h-8 w-16 !rounded-b-lg !rounded-t-none" /><span className="osso h-8 w-20 !rounded-b-lg !rounded-t-none" /></div><div className="mt-4 flex gap-3.5"><span className="osso h-[68px] w-[68px] !rounded-2xl" /><div className="flex-1 pt-2"><span className="osso block h-4 w-4/5" /><span className="osso mt-3 block h-3 w-1/2" /></div></div><span className="osso mt-5 block h-4 w-full" /></li>)
-            : <AnimatePresence mode="popLayout" initial>{lista.map((a, i) => <Cartao key={a.id} a={a} i={i} d={motivos.get(a.id)} ed={ed} apaga={gere(eu)} abre={setJan} />)}</AnimatePresence>}
+            : <AnimatePresence mode="popLayout" initial>{lista.map((a, i) => <Cartao key={a.id} a={a} i={i} d={motivos.get(a.id)} notas={notas.get(a.id)} ed={ed} apaga={gere(eu)} abre={setJan} />)}</AnimatePresence>}
         </ul>
         {dados && !lista.length && <p className="rounded-[20px] border-2 border-dashed border-[var(--line2)] px-6 py-10 text-center text-[var(--mute)]">{doGrupo.length ? "Nenhum atleta com essa busca. Confira o nome ou troque a posição." : ed || gv !== "total" ? GR[gv].vazio : "O elenco desta categoria está vazio."}</p>}
       </Desliza>
-      {jan && (jan.tipo === "excluir" || jan.tipo === "reavaliar" ? <Confirma jan={jan} fechar={() => setJan(null)} feito={feito} recarregar={recarregar} /> : <Ficha jan={jan} cat0={id} cats={cats} fechar={() => setJan(null)} feito={feito} recarregar={recarregar} />)}
+      {jan && (jan.tipo === "excluir" || jan.tipo === "reavaliar" ? <Confirma jan={jan} fechar={() => setJan(null)} feito={feito} recarregar={recarregar} /> : <Ficha jan={jan} eu={eu} ja={"a" in jan ? notas.get(jan.a.id) ?? [] : []} cat0={id} cats={cats} fechar={() => setJan(null)} feito={feito} recarregar={recarregar} />)}
     </>
   );
 }
 
-function Cartao({ a, i, d, ed, apaga, abre }: { a: Atleta; i: number; d?: Dispensa; ed: boolean; apaga: boolean; abre: (j: Jan) => void }) {
+function Cartao({ a, i, d, notas, ed, apaga, abre }: { a: Atleta; i: number; d?: Dispensa; notas?: Anotacao[]; ed: boolean; apaga: boolean; abre: (j: Jan) => void }) {
   const ac = "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-[var(--mute)] hover:bg-[var(--panel2)] hover:text-[var(--fg)]";
   const el = a.status === "elenco";
   return (
@@ -89,6 +94,7 @@ function Cartao({ a, i, d, ed, apaga, abre }: { a: Atleta; i: number; d?: Dispen
         <div className="min-w-0"><h3 className="text-[19px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere]">{a.nome}</h3><p className="mt-1 text-[var(--mute)] [overflow-wrap:anywhere]">{a.posicoes.join(" / ")}</p>{a.status === "avaliacao" && <p className="text-[13px] text-[var(--mute)]">Desde {dataBr(a.entrada)}</p>}</div>
       </div>
       {d && !el && <blockquote className="mt-4 whitespace-pre-wrap rounded-2xl bg-[var(--soft)] px-4 py-3 text-[14.5px] leading-snug [overflow-wrap:anywhere]"><b className="mb-1 block text-[13px] font-bold">{a.status === "avaliacao" ? "Dispensa anterior, " : "Dispensado em "}{dataBr(d.data)}</b>{d.motivo}</blockquote>}
+      {!!notas?.length && <details className="group mt-3"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">{plural(notas.length, "anotação", "anotações")}<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary><ul className="grid gap-2 pb-1">{[...notas].reverse().map((n) => <li key={n.id} className="border-l-[3px] border-[var(--ouro)] pl-3 text-[14.5px] leading-snug"><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{n.texto}</p><p className="mt-0.5 text-[13px] text-[var(--mute)]">{n.por && n.por + ", "}{DataNota(n.criado)}</p></li>)}</ul></details>}
       {ed && a.status === "avaliacao" && <div className="mt-4 grid grid-cols-2 gap-2"><button type="button" aria-label={"Aprovar " + a.nome} className="bt verde" onClick={() => abre({ tipo: "aprovar", a })}>Aprovar</button><button type="button" aria-label={"Dispensar " + a.nome} className="bt linha !text-[var(--bad)] !shadow-[inset_0_0_0_1.5px_var(--bad)]" onClick={() => abre({ tipo: "dispensar", a })}>Dispensar</button></div>}
       {ed && <div className="-mx-3 mt-2 flex">
         <button type="button" className={ac} aria-label={"Editar " + a.nome} onClick={() => abre({ tipo: "editar", a })}><Pencil className="h-4 w-4" />Editar</button>
@@ -105,7 +111,7 @@ function Confirma({ jan, fechar, feito, recarregar }: PF & { jan: Extract<Jan, {
   const p = useProgresso(), x = jan.tipo === "excluir";
   const vai = () => p.rodar(async () => { if (x) await api.excluirAtleta(jan.a.id); else await api.salvarAtleta({ ...jan.a, status: "avaliacao", bid: null, alojado: null }); await recarregar(); }, () => feito(x ? `${jan.a.nome} foi excluído` : `${jan.a.nome} voltou para avaliação`, x ? undefined : "aval"));
   return (
-    <Janela titulo={x ? `Excluir ${jan.a.nome}?` : `Reavaliar ${jan.a.nome}?`} sub={x ? "Apaga o cadastro, a foto e os motivos de dispensa. Não dá para desfazer." : "Ele volta para Avaliações, e o motivo da dispensa continua visível."} fechar={fechar} presa={p.fase !== "parado"}>
+    <Janela titulo={x ? `Excluir ${jan.a.nome}?` : `Reavaliar ${jan.a.nome}?`} sub={x ? "Apaga o cadastro, a foto, as anotações e os motivos de dispensa. Não dá para desfazer." : "Ele volta para Avaliações, e o motivo da dispensa continua visível."} fechar={fechar} presa={p.fase !== "parado"}>
       <div className="p-6">{p.erro && <p role="alert" className="erro mb-3">{p.erro}</p>}<div className="flex items-center gap-2"><button type="button" className="bt linha !min-h-[50px]" disabled={p.fase !== "parado"} onClick={fechar}>Cancelar</button><BotaoProgresso p={p} type="button" onClick={vai} className="flex-1">{x ? "Excluir" : "Reavaliar"}</BotaoProgresso></div></div>
     </Janela>
   );
@@ -119,11 +125,12 @@ export function Escolha({ nome, rotulo, ops, valor, trocar, erro }: { nome: stri
   );
 }
 
-function Ficha({ jan, cat0, cats, fechar, feito, recarregar }: PF & { jan: Exclude<Jan, { tipo: "excluir" | "reavaliar" }> | Jan; cat0: CatId; cats: typeof CATS }) {
+function Ficha({ jan, eu, ja, cat0, cats, fechar, feito, recarregar }: PF & { jan: Exclude<Jan, { tipo: "excluir" | "reavaliar" }> | Jan; eu: Acesso; ja: Anotacao[]; cat0: CatId; cats: typeof CATS }) {
   const a = "a" in jan ? jan.a : undefined, t = jan.tipo;
   const [nome, setNome] = useState(a?.nome ?? ""), [pos, setPos] = useState<string[]>(a?.posicoes ?? []), [outra, setOutra] = useState("");
   const [categoria, setCategoria] = useState<CatId>(a?.categoria ?? cat0), [bid, setBid] = useState<string>(a?.bid ?? ""), [aloj, setAloj] = useState(a?.alojado === true ? "sim" : a?.alojado === false ? "nao" : "");
   const [motivo, setMotivo] = useState(""), [foto, setFoto] = useState<Blob | null | undefined>(), [previa, setPrevia] = useState(a?.fotoUrl);
+  const [nts, setNts] = useState(VAZIO), salvo = useRef({ id: a?.id ?? "", notas: false });
   const [e, setE] = useState<Record<string, string>>({});
   useEffect(() => setE((x) => { const y = { ...x }; if (nome.trim()) delete y.nome; if (pos.length) delete y.pos; if (bid) delete y.bid; if (aloj) delete y.aloj; if (motivo.trim()) delete y.motivo; return y; }), [nome, pos, bid, aloj, motivo]);
   const p = useProgresso(), arq = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null);
@@ -141,12 +148,16 @@ function Ficha({ jan, cat0, cats, fechar, feito, recarregar }: PF & { jan: Exclu
     if (elenco && !bid) er.bid = "Escolha a situação do BID.";
     if (elenco && c.aloja && !aloj) er.aloj = "Escolha se é alojado ou não.";
     if (t === "dispensar" && !motivo.trim()) er.motivo = "Escreva o motivo da dispensa.";
-    setE(er); setPos(ps); setOutra("");
+    const anota = comTexto(nts);
+    setNts(anota); setE(er); setPos(ps); setOutra("");
     if (Object.keys(er).length) { setTimeout(() => form.current?.querySelector(".erro")?.scrollIntoView({ block: "center" }), 0); return; }
     const status = t === "novo" || t === "aprovar" ? "elenco" : t === "avaliar" ? "avaliacao" : a!.status;
     void p.rodar(async () => {
-      if (t === "dispensar") await api.dispensar(a!.id, motivo.trim());
-      else await api.salvarAtleta({ id: a?.id ?? "", nome: n, categoria, posicoes: ps, status, bid: elenco ? (bid as "ok" | "pend") : a?.bid ?? null, alojado: !c.aloja ? null : elenco ? aloj === "sim" : a?.alojado ?? null, foto: a?.foto ?? null, entrada: a?.entrada ?? hoje() }, foto);
+      /* Se uma parte falhar e a pessoa tentar de novo, o que já foi salvo não se repete. */
+      const s = salvo.current, anotar = async () => { if (!s.notas) { await api.anotar(s.id, anota.novas, anota.tiradas); s.notas = true; } };
+      if (t === "dispensar") { await anotar(); await api.dispensar(a!.id, motivo.trim()); }
+      else s.id = await api.salvarAtleta({ id: s.id, nome: n, categoria, posicoes: ps, status, bid: elenco ? (bid as "ok" | "pend") : a?.bid ?? null, alojado: !c.aloja ? null : elenco ? aloj === "sim" : a?.alojado ?? null, foto: a?.foto ?? null, entrada: a?.entrada ?? hoje() }, foto);
+      await anotar();
       await recarregar();
     }, () => feito(t === "novo" ? `${n} entrou no elenco` : t === "avaliar" ? `${n} está em avaliação` : t === "aprovar" ? `${n} foi aprovado` : t === "dispensar" ? `${n} foi dispensado` : "Alterações salvas", t === "novo" ? "total" : t === "avaliar" ? "aval" : undefined));
   };
@@ -169,6 +180,7 @@ function Ficha({ jan, cat0, cats, fechar, feito, recarregar }: PF & { jan: Exclu
           {elenco && <Escolha nome="bid" rotulo="Situação do BID" ops={[["ok", "BID OK", "t-ok text-white"], ["pend", "Pendência BID", "t-pend text-white"]]} valor={bid} trocar={setBid} erro={e.bid} />}
           {elenco && c.aloja && <Escolha nome="aloj" rotulo="Alojamento" ops={[["sim", "Alojado", "t-aloj text-white"], ["nao", "Não alojado", "t-nao"]]} valor={aloj} trocar={setAloj} erro={e.aloj} />}
           {t === "dispensar" && <div><label className="rot" htmlFor="f-mot">Motivo da dispensa</label><textarea id="f-mot" className="campo" maxLength={1200} placeholder="Dificuldade ou problema observado" value={motivo} aria-invalid={!!e.motivo} onChange={(x) => setMotivo(x.target.value)} />{e.motivo && <p className="erro">{e.motivo}</p>}</div>}
+          <Anotacoes ja={ja} r={nts} trocar={(x) => { salvo.current.notas = false; setNts(x); }} eu={eu} />
         </fieldset>
         <div className="sticky bottom-0 border-t border-[var(--line)] bg-[var(--panel)] px-6 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5">{p.erro && <p role="alert" className="erro mb-2 !mt-0">{p.erro}</p>}<div className="flex items-center gap-2"><button type="button" className="bt linha !min-h-[50px]" disabled={p.fase !== "parado"} onClick={fechar}>Cancelar</button><BotaoProgresso p={p} className="flex-1">{T[2]}</BotaoProgresso></div></div>
       </form>

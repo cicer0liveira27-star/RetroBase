@@ -72,7 +72,7 @@ export function criar(url: string, chave: string): Api {
       let t: ReturnType<typeof setTimeout>;
       const avisa = () => { clearTimeout(t); t = setTimeout(f, 250); };
       const c = s.channel("garra");
-      for (const table of ["atletas", "dispensas", "acessos", "pedidos"]) c.on("postgres_changes", { event: "*", schema: "public", table }, avisa);
+      for (const table of ["atletas", "dispensas", "anotacoes", "acessos", "pedidos"]) c.on("postgres_changes", { event: "*", schema: "public", table }, avisa);
       c.subscribe();
       const volta = () => { if (!document.hidden) avisa(); };
       document.addEventListener("visibilitychange", volta);
@@ -100,8 +100,8 @@ export function criar(url: string, chave: string): Api {
     },
     async sair() { await s.auth.signOut(); },
     async carregar() {
-      const [atletas, dispensas, acessos, movimentos, pedidos] = await Promise.all([
-        tudo<Atleta>("atletas", "nome"), tudo<any>("dispensas", "criado"), tudo<Acesso>("acessos", "papel"),
+      const [atletas, dispensas, anotacoes, acessos, movimentos, pedidos] = await Promise.all([
+        tudo<Atleta>("atletas", "nome"), tudo<any>("dispensas", "criado"), tudo<any>("anotacoes", "criado"), tudo<Acesso>("acessos", "papel"),
         q(s.from("movimentos").select("*").order("quando", { ascending: false }).limit(12)) as Promise<any[]>,
         q(s.from("pedidos").select("*").eq("recusado", false).order("criado").limit(200)) as Promise<Pedido[]>,
       ]);
@@ -111,18 +111,23 @@ export function criar(url: string, chave: string): Api {
         const { data } = await s.storage.from("fotos").createSignedUrls(fotos.slice(i, i + 200), 43200);
         data?.forEach((x) => x.path && x.signedUrl && links.set(x.path, x.signedUrl));
       }
-      return { atletas: atletas.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), dispensas: dispensas.reverse(), acessos: acessos.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), movimentos, pedidos };
+      return { atletas: atletas.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), dispensas: dispensas.reverse(), anotacoes: anotacoes.map((n) => ({ ...n, id: String(n.id) })), acessos: acessos.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), movimentos, pedidos };
     },
     async salvarAtleta(a, foto) {
       const id = a.id || crypto.randomUUID();
       const l = { nome: a.nome, categoria: a.categoria, posicoes: a.posicoes, status: a.status, bid: a.bid, alojado: a.alojado };
       if (a.id) await q(s.from("atletas").update(l).eq("id", id).select("id").single());
       else await q(s.from("atletas").insert({ id, ...l }).select("id").single());
-      if (foto === undefined) return;
+      if (foto === undefined) return id;
       let novo: string | null = null;
       if (foto) { novo = `${id}/${Date.now()}.jpg`; await q(s.storage.from("fotos").upload(novo, foto, { contentType: "image/jpeg", cacheControl: "31536000" })); }
       await q(s.from("atletas").update({ foto: novo }).eq("id", id).select("id").single());
       if (a.foto) await s.storage.from("fotos").remove([a.foto]);
+      return id;
+    },
+    async anotar(atleta, novas, tiradas) {
+      if (tiradas.length) await q(s.from("anotacoes").delete().in("id", tiradas).select("id"));
+      if (novas.length) await q(s.from("anotacoes").insert(novas.map((texto) => ({ atleta, texto }))).select("id"));
     },
     async dispensar(id, motivo) { const { error } = await s.rpc("dispensar", { p_id: id, p_motivo: motivo }); if (error) throw falha(error.message); },
     async excluirAtleta(id) {

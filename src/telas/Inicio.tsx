@@ -3,6 +3,7 @@ import { motion, animate, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { TelaP } from "@/App";
+import { Exportar } from "@/components/Exportar";
 import { Avatar } from "@/components/ui/avatar";
 import { cat, catsDe, edita } from "@/lib/tipos";
 import { cn, dataBr, plural } from "@/lib/utils";
@@ -29,8 +30,9 @@ export function Inicio({ eu, dados }: TelaP) {
     { t: "Pendência BID", n: el.length - ok, d: "registros a resolver" }];
   return (
     <>
-      <h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, <i>{eu.nome.split(" ")[0]}</i></h1>
-      <p className="mb-6 mt-2 text-[var(--mute)]">Elenco, alojamento e BID das categorias de base.</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, <i>{eu.nome.split(" ")[0]}</i></h1>
+      <p className="mt-2 text-[var(--mute)]">Elenco, alojamento e BID das categorias de base.</p></div>
+        {ed && <Exportar onde={cats.length === 5 ? "Todas as categorias" : cats.map((c) => c.nome).join(", ")} quem={eu.nome} dados={dados} recortes={[{ id: "elenco", nome: "Elenco", atletas: el }, { id: "aval", nome: "Avaliações", atletas: av }, { id: "pend", nome: "Pendência BID", atletas: el.filter((a) => a.bid !== "ok") }, { id: "tudo", nome: "Todos, com avaliações e dispensas", atletas: t }]} className="!bg-[var(--panel)] max-sm:w-full" />}</div>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-12">
         {kpis.map((k, i) => (
           <section key={k.t} className={cn("painel flex min-h-[158px] flex-col", i === 0 && "hero", kpis.length === 4 ? "xl:col-span-3" : "xl:col-span-4", kpis.length === 3 && i === 2 && "max-xl:col-span-2")}>

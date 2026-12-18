@@ -22,8 +22,9 @@ export interface Api {
   salvarFoto(foto: Blob): Promise<void>;
   sair(): Promise<void>;
   carregar(): Promise<Dados>;
-  /** foto: Blob troca, null remove, undefined mantém. */
-  salvarAtleta(a: Atleta, foto?: Blob | null): Promise<void>;
+  /** foto: Blob troca, null remove, undefined mantém. Devolve o id. */
+  salvarAtleta(a: Atleta, foto?: Blob | null): Promise<string>;
+  anotar(atleta: string, novas: string[], tiradas: string[]): Promise<void>;
   dispensar(id: string, motivo: string): Promise<void>;
   excluirAtleta(id: string): Promise<void>;
   /** Devolve o código do convite quando pedido. */
