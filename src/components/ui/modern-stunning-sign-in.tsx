@@ -1,3 +1,4 @@
+import { LAMINAS } from "@/lib/laminas";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api, temBanco, usarDemo } from "@/lib/api";
 import { PAPEIS, type Espera, type Papel } from "@/lib/tipos";
@@ -5,21 +6,24 @@ import { Icone, Nome } from "../Marca";
 import { BotaoProgresso, useProgresso } from "./botao-progresso";
 import { Tema } from "./tema";
 
-/** Campo com uma jogada sendo desenhada, como na entrada do Scout Pro. */
-function Campo() {
-  const J = [[72, 300], [170, 392], [262, 296], [330, 168], [462, 118], [516, 262]], R = [[160, 236], [160, 330], [186, 150], [268, 206], [352, 392]];
+/** A asa gigante saindo da borda, acesa em cima e sumindo no azul embaixo, onde fica o texto. */
+function Fundo() {
   return (
-    <svg className="absolute inset-0 h-full w-full text-white" viewBox="0 0 640 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="currentColor">
-      <g strokeWidth="2" opacity=".13"><path d="M20 30h600v540H20zM320 30v540M20 160h104v280H20M20 235h40v130H20M620 160H516v280h104M620 235h-40v130h40M124 252a60 60 0 0 1 0 96M516 252a60 60 0 0 0 0 96" /><circle cx="320" cy="300" r="74" /></g>
-      <g className="max-lg:opacity-35">
-      <polyline className="passe" pathLength={1} points={[...J, [612, 292]].join(" ")} stroke="#f0ad33" strokeWidth="2.5" strokeLinejoin="round" opacity=".6" />
-      {R.map(([x, y]) => <circle key={x + "," + y} cx={x} cy={y} r="12" strokeWidth="2.5" opacity=".22" />)}
-      {J.map(([x, y], i) => <circle key={i} className="jog" style={{ animationDelay: 0.15 + i * 0.16 + "s" }} cx={x} cy={y} r="11" fill="#d18c12" stroke="none" />)}
-      <circle className="jog" style={{ animationDelay: "1.4s" }} cx="612" cy="292" r="7" fill="#f0ad33" stroke="none" />
-      </g>
-    </svg>
+    <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(90%_90%_at_88%_0%,#1455b4,transparent_72%),linear-gradient(160deg,#06296b,#04184a_60%,#030f33)]">
+      <svg viewBox="4 11 111 81" className="absolute -right-[34px] -top-[30px] h-[290px] max-lg:[mask-image:linear-gradient(#000_24%,#0003_50%,transparent_72%)] lg:-right-[16%] lg:top-[9%] lg:h-auto lg:w-[118%]">
+        <defs>
+          {[["fa", "#5d97ee", "#1c58b8"], ["fb", "#2f6ccd", "#0f3f92"], ["fc", "#ffd27a", "#f0ad33"], ["fd", "#e79f1f", "#b87408"]].map(([id, c, d]) => (
+            <linearGradient key={id} id={id} gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="91"><stop offset="0" stopColor={c} /><stop offset=".34" stopColor={d} stopOpacity=".62" /><stop offset=".8" stopColor={d} stopOpacity="0" /></linearGradient>
+          ))}
+        </defs>
+        {LAMINAS.map(([a, b], i) => (
+          <g key={i} className="lamina" style={{ animationDelay: i * 0.09 + "s" }}><path d={a} fill={i === 4 ? "url(#fc)" : "url(#fa)"} /><path d={b} fill={i === 4 ? "url(#fd)" : "url(#fb)"} /></g>
+        ))}
+      </svg>
+    </div>
   );
 }
+
 const Google = () => <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z" /><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" /></svg>;
 const lk = "min-h-11 font-semibold text-[var(--marca)] hover:underline underline-offset-4";
 
@@ -32,7 +36,7 @@ function Casca({ titulo, frase, aviso, children }: { titulo: string; frase: Reac
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--login)] lg:grid lg:grid-cols-[1.15fr_1fr]">
       <section className="relative flex flex-col justify-end overflow-hidden bg-[#04225a] px-[22px] pb-14 pt-[calc(env(safe-area-inset-top)+84px)] text-white lg:p-12">
-        <Campo />
+        <Fundo />
         <Faixa className="absolute left-0 top-[calc(env(safe-area-inset-top)+24px)] z-10 lg:top-12" />
         <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+16px)] z-10 lg:hidden"><Tema /></div>
         <div className="relative flex items-center gap-4 lg:max-w-[430px] lg:flex-col lg:items-start lg:gap-[18px]">
