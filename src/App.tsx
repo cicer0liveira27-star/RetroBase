@@ -3,10 +3,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, LayoutDashboard, LogOut, Equal as Menu, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { PAPEIS, cat, catsDe, gere, CATS, type Acesso, type Dados, type Espera } from "@/lib/tipos";
-import { cn } from "@/lib/utils";
+import { cn, esperar } from "@/lib/utils";
 import { Icone, Marca, Nome } from "@/components/Marca";
 import { Avatar } from "@/components/ui/avatar";
-import { Esperando, SignIn1 } from "@/components/ui/modern-stunning-sign-in";
+import { Esperando, FotoObrigatoria, SignIn1 } from "@/components/ui/modern-stunning-sign-in";
 import { Tema } from "@/components/ui/tema";
 import { Inicio } from "@/telas/Inicio";
 import { Categoria } from "@/telas/Categoria";
@@ -14,28 +14,42 @@ import { Acessos } from "@/telas/Acessos";
 import { Conta } from "@/telas/Conta";
 
 const rotaAtual = () => location.hash.slice(1) || "inicio";
-export interface TelaP { eu: Acesso; dados: Dados | null; avisar: (t: string) => void; recarregar: () => Promise<void> }
+export interface TelaP { eu: Acesso; dados: Dados | null; avisar: (t: string) => void; recarregar: () => Promise<void>; ver: () => Promise<void> }
 
 export default function App() {
   const [eu, setEu] = useState<Acesso | Espera | null | undefined>();
   const [aviso, setAviso] = useState("");
-  const versao = useRef(0);
+  const versao = useRef(0), fora = useRef(false);
   const ver = useCallback(async () => {
     const v = ++versao.current;
     try {
       const s = await api.sessao();
       if (v !== versao.current) return;
       if (s) setAviso("");
+      /* Dá tempo de a asa abrir antes de trocar de tela. */
+      if (s && !("espera" in s) && fora.current) { await esperar(620); if (v !== versao.current) return; }
+      if (!s) fora.current = true;
       setEu(s);
     } catch (e) { if (v === versao.current) { setAviso((e as Error).message); setEu(null); } }
   }, []);
   useEffect(() => { void ver(); return api.aoTrocarSessao(() => void ver()); }, [ver]);
   if (eu === undefined) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Abrindo"><Marca className="h-16 animate-pulse" /></div>;
   if (eu && "espera" in eu) return <Esperando e={eu} ver={ver} />;
-  return eu ? <Dentro key={eu.email} eu={eu} /> : <SignIn1 aviso={aviso} />;
+  if (eu && !api.demo && !eu.foto) return <FotoObrigatoria nome={eu.nome} pronto={ver} />;
+  return eu ? <><Dentro key={eu.email} eu={eu} ver={ver} />{fora.current && <Passagem key={"p" + eu.email} />}</> : <SignIn1 aviso={aviso} />;
 }
 
-function Dentro({ eu }: { eu: Acesso }) {
+/** Do login para o app: a asa vem na direção de quem olha e some. */
+function Passagem() {
+  const [fim, setFim] = useState(false);
+  return fim ? null : (
+    <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[80] grid place-items-center bg-[radial-gradient(80%_60%_at_60%_20%,#1455b4,#04184a_70%)] text-white" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.55, delay: 0.12 }} onAnimationComplete={() => setFim(true)}>
+      <motion.div initial={{ scale: 1 }} animate={{ scale: 7 }} transition={{ duration: 0.7, ease: [0.6, 0, 0.9, 0.5] }}><Marca className="w-56" /></motion.div>
+    </motion.div>
+  );
+}
+
+function Dentro({ eu, ver }: { eu: Acesso; ver: () => Promise<void> }) {
   const [rota, setRota] = useState(rotaAtual);
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState("");
@@ -62,14 +76,14 @@ function Dentro({ eu }: { eu: Acesso }) {
 
   const cats = catsDe(eu), c = cat(rota);
   const tela = c && cats.includes(c) ? rota : (rota === "acessos" && gere(eu)) || rota === "conta" ? rota : "inicio";
-  const p: TelaP = { eu, dados, avisar: setToast, recarregar };
+  const p: TelaP = { eu, dados, avisar: setToast, recarregar, ver };
   return (
     <div className={cn(menu && largo && "fixado")}>
       <header className="topo">
         <button ref={btMenu} type="button" className="redondo sm:!px-[18px]" aria-label={menu ? "Fechar o menu" : "Abrir o menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X strokeWidth={1.9} /> : <Menu strokeWidth={1.9} />}<span className="text-[15px] max-sm:hidden">Menu</span></button>
         <a href="#inicio" className="flex min-h-11 items-center gap-2.5"><Icone className="h-[34px] w-[34px] rounded-[10px]" /><Nome className="text-[18px] font-extrabold tracking-[-.02em] max-[339px]:sr-only" parte="text-[var(--marca)]" /></a>
         <div className="ml-auto flex items-center gap-2"><Tema />
-          <a href="#conta" aria-label="Minha conta" className="hidden min-h-11 items-center gap-2.5 sm:flex"><Avatar nome={eu.nome} className="h-11 w-11 rounded-full !bg-[var(--panel)] text-sm" /><span className="hidden leading-tight lg:block"><b className="block font-semibold">{eu.nome}</b><span className="text-[13px] text-[var(--mute)]">{PAPEIS[eu.papel].nome}</span></span></a>
+          <a href="#conta" aria-label="Minha conta" className="hidden min-h-11 items-center gap-2.5 sm:flex"><Avatar nome={eu.nome} foto={eu.fotoUrl} className="h-11 w-11 rounded-full !bg-[var(--panel)] text-sm" /><span className="hidden leading-tight lg:block"><b className="block font-semibold">{eu.nome}</b><span className="text-[13px] text-[var(--mute)]">{PAPEIS[eu.papel].nome}</span></span></a>
         </div>
       </header>
       <AnimatePresence>{menu && !largo && <motion.button key="v" type="button" tabIndex={-1} aria-label="Fechar o menu" onClick={() => setMenu(false)} className="fixed inset-0 z-[35] cursor-default bg-black/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}</AnimatePresence>
@@ -102,7 +116,7 @@ function MenuFlutuante({ eu, tela, fixo, pedidos }: { pedidos: number; eu: Acess
         {item("conta", "Minha conta", UserRound)}
       </nav>
       <div className="flex items-center gap-3 border-t border-[var(--line)] p-3 pl-5">
-        <Avatar nome={eu.nome} className="h-11 w-11 rounded-full text-sm" /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-sm font-semibold">{eu.nome}</b><span className="text-[13px] text-[var(--mute)]">{PAPEIS[eu.papel].nome}</span></span>
+        <Avatar nome={eu.nome} foto={eu.fotoUrl} className="h-11 w-11 rounded-full text-sm" /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-sm font-semibold">{eu.nome}</b><span className="text-[13px] text-[var(--mute)]">{PAPEIS[eu.papel].nome}</span></span>
         <button type="button" aria-label="Sair" title="Sair" onClick={() => { location.hash = ""; void api.sair(); }} className="grid h-11 w-11 place-items-center rounded-full text-[var(--mute)] hover:bg-[var(--panel2)] hover:text-[var(--fg)]"><LogOut className="h-5 w-5" strokeWidth={1.8} /></button>
       </div>
     </motion.aside>

@@ -55,6 +55,3 @@ dialog[open]{animation:sobe .28s var(--sol)}dialog::backdrop{background:#080c11a
 @media(max-width:640px){.topo,.miolo{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.painel{padding:17px}
 dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:24px 24px 0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-@keyframes lamina{from{opacity:0;transform:translate(-5px,9px)}}
-@media (prefers-reduced-motion:no-preference){.lamina{animation:lamina .8s cubic-bezier(.2,.8,.2,1) both}}

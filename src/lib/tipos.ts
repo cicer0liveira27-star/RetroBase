@@ -8,7 +8,7 @@ export interface Atleta {
   foto: string | null; fotoUrl?: string; entrada: string;
 }
 export interface Dispensa { id: string; atleta: string; motivo: string; data: string; por: string }
-export interface Acesso { email: string; nome: string; papel: Papel; tipo: string; categorias: CatId[]; entrou: string | null }
+export interface Acesso { email: string; nome: string; papel: Papel; tipo: string; categorias: CatId[]; entrou: string | null; foto?: string | null; fotoUrl?: string }
 export interface Movimento { id: string; texto: string; por: string; quando: string }
 export interface Pedido { email: string; nome: string; recusado: boolean; criado: string }
 /** Entrou, mas ninguém liberou ainda. */

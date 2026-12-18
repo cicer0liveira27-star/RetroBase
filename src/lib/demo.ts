@@ -52,7 +52,7 @@ export function criar(): Api {
   addEventListener("storage", (e) => { if (e.key === CH && e.newValue) { d = JSON.parse(e.newValue); dados.forEach((f) => f()); } });
   return {
     demo: true, async google() { return false; },
-    async sessao() { return eu(); },
+    async sessao() { const a = eu(); return a && { ...a, fotoUrl: a.foto ?? undefined }; },
     aoTrocarSessao(f) { ouvintes.add(f); return () => ouvintes.delete(f); },
     aoMudarDados(f) { dados.add(f); return () => dados.delete(f); },
     async entrar() { await esperar(500); banco(); },
@@ -61,6 +61,7 @@ export function criar(): Api {
     async aceitarConvite() { banco(); },
     async entrarGoogle() { banco(); },
     async trocarSenha() { await esperar(500); banco(); },
+    async salvarFoto(foto) { const f = await paraTexto(foto), e = eu()?.email; await muda(() => { const a = d.acessos.find((x) => x.email === e); if (a) a.foto = f; }); },
     async entrarDemo(p) { localStorage.setItem(CS, p); ouvintes.forEach((f) => f()); },
     async sair() { localStorage.removeItem(CS); ouvintes.forEach((f) => f()); },
     async carregar() {
@@ -68,6 +69,7 @@ export function criar(): Api {
       const r = structuredClone(d), p = eu();
       const vale = (a: Atleta) => !p?.categorias.length || p.categorias.includes(a.categoria);
       r.atletas = r.atletas.filter((a) => vale(a) && (p?.papel !== "pessoa" || a.status === "elenco")).map((a) => ({ ...a, fotoUrl: a.foto ?? undefined }));
+      r.acessos = r.acessos.map((a) => ({ ...a, fotoUrl: a.foto ?? undefined }));
       if (p?.papel !== "master" && p?.papel !== "admin") r.pedidos = [];
       if (p?.papel === "pessoa") { r.dispensas = []; r.movimentos = []; }
       return r;
@@ -91,7 +93,7 @@ export function criar(): Api {
     },
     async salvarAcesso(a: Acesso, novo, entrada) {
       if (novo && d.acessos.some((x) => x.email === a.email)) throw new Error("Este e-mail já tem acesso.");
-      await muda(() => { if (novo) d.acessos.push(a); else d.acessos = d.acessos.map((x) => (x.email === a.email ? a : x)); d.pedidos = d.pedidos.filter((x) => x.email !== a.email); });
+      await muda(() => { if (novo) d.acessos.push(a); else d.acessos = d.acessos.map((x) => (x.email === a.email ? { ...a, foto: x.foto } : x)); d.pedidos = d.pedidos.filter((x) => x.email !== a.email); });
       return entrada.convite ? "exemplo-da-demonstracao" : undefined;
     },
     async recusarPedido(email) { await muda(() => { d.pedidos = d.pedidos.map((x) => (x.email === email ? { ...x, recusado: true } : x)); }); },

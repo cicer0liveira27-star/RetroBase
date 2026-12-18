@@ -29,7 +29,7 @@ export function Acessos({ eu, dados, avisar, recarregar }: TelaP) {
         <ul className="painel !p-2">
           {!dados ? [0, 1, 2, 3].map((i) => <li key={i} className="flex items-center gap-4 p-3.5"><span className="osso h-12 w-12" /><span className="osso h-3.5 w-1/3" /></li>) : l.map((a, i) => (
             <motion.li key={a.email} initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ delay: i * 0.03 }} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl p-3 [&+li]:border-t [&+li]:border-[var(--line)]">
-              <Avatar nome={a.nome} className="h-12 w-12 rounded-full" />
+              <Avatar nome={a.nome} foto={a.fotoUrl} className="h-12 w-12 rounded-full" />
               <div className="min-w-0 flex-1 basis-[110px]"><b className="block font-semibold [overflow-wrap:anywhere]">{a.nome}{a.email === eu.email && " (você)"}</b><span className="block text-[13.5px] text-[var(--mute)] [overflow-wrap:anywhere]">{a.email}</span></div>
               <div className="w-[210px] text-[14px] max-sm:order-1 max-sm:w-full max-sm:pl-16"><span className={cn("inline-block rounded-lg px-2.5 py-1 text-[13px] font-bold", a.papel === "master" ? "bg-[var(--ouro)] text-[#171206]" : a.papel === "admin" ? "bg-[var(--fg)] text-[var(--bg)]" : "bg-[var(--panel2)] shadow-[inset_0_0_0_1.5px_var(--line2)]")}>{a.tipo || PAPEIS[a.papel].nome}</span><span className="mt-1 block text-[13px] text-[var(--mute)]">{a.categorias.length ? a.categorias.map((c) => cat(c)?.nome).join(", ") : "Todas as categorias"}</span></div>
               <span className="w-[130px] text-[13px] text-[var(--mute)] max-lg:hidden">{a.entrou ? "Entrou em " + dataBr(a.entrou) : "Ainda não entrou"}</span>

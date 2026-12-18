@@ -52,8 +52,11 @@ export function criar(url: string, chave: string): Api {
     async sessao() {
       const { data } = await s.auth.getSession();
       if (!data.session) return null;
+      /* Sessão encerrada no servidor (por exemplo, quando todos são deslogados) não vale mais aqui. */
+      const viva = await s.auth.getUser();
+      if (viva.error && [401, 403].includes(viva.error.status ?? 0)) { await s.auth.signOut({ scope: "local" }); return null; }
       const r = await q(s.rpc("registrar_entrada")) as Acesso[];
-      if (r[0]) return r[0];
+      if (r[0]) return { ...r[0], fotoUrl: r[0].foto ? (await s.storage.from("fotos").createSignedUrl(r[0].foto, 43200)).data?.signedUrl : undefined };
       const u = data.session.user;
       const recusado = (await s.rpc("pedir_acesso", { p_nome: u.user_metadata?.nome ?? u.user_metadata?.full_name ?? "" }));
       if (recusado.error) throw falha(recusado.error.message);
@@ -85,6 +88,16 @@ export function criar(url: string, chave: string): Api {
     async entrarDemo() {},
     async entrarGoogle() { await q(s.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } })); },
     async trocarSenha(password) { await q(s.auth.updateUser({ password })); },
+    async salvarFoto(foto) {
+      const { data } = await s.auth.getSession(), id = data.session?.user.id;
+      if (!id) throw new Error("Sua sessão terminou. Entre de novo.");
+      const { data: velhas } = await s.storage.from("fotos").list("perfil/" + id);
+      const novo = `perfil/${id}/${Date.now()}.jpg`;
+      await q(s.storage.from("fotos").upload(novo, foto, { contentType: "image/jpeg", cacheControl: "31536000" }));
+      const { error } = await s.rpc("salvar_foto", { p_foto: novo });
+      if (error) { await s.storage.from("fotos").remove([novo]); throw falha(error.message); }
+      if (velhas?.length) await s.storage.from("fotos").remove(velhas.map((x) => `perfil/${id}/${x.name}`));
+    },
     async sair() { await s.auth.signOut(); },
     async carregar() {
       const [atletas, dispensas, acessos, movimentos, pedidos] = await Promise.all([
@@ -92,13 +105,13 @@ export function criar(url: string, chave: string): Api {
         q(s.from("movimentos").select("*").order("quando", { ascending: false }).limit(12)) as Promise<any[]>,
         q(s.from("pedidos").select("*").eq("recusado", false).order("criado").limit(200)) as Promise<Pedido[]>,
       ]);
-      const fotos = atletas.flatMap((a) => (a.foto ? [a.foto] : []));
+      const fotos = [...atletas, ...acessos].flatMap((a) => (a.foto ? [a.foto] : []));
       const links = new Map<string, string>();
       for (let i = 0; i < fotos.length; i += 200) {
         const { data } = await s.storage.from("fotos").createSignedUrls(fotos.slice(i, i + 200), 43200);
         data?.forEach((x) => x.path && x.signedUrl && links.set(x.path, x.signedUrl));
       }
-      return { atletas: atletas.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), dispensas: dispensas.reverse(), acessos, movimentos, pedidos };
+      return { atletas: atletas.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), dispensas: dispensas.reverse(), acessos: acessos.map((a) => ({ ...a, fotoUrl: a.foto ? links.get(a.foto) : undefined })), movimentos, pedidos };
     },
     async salvarAtleta(a, foto) {
       const id = a.id || crypto.randomUUID();
@@ -118,10 +131,10 @@ export function criar(url: string, chave: string): Api {
       await q(s.from("atletas").delete().eq("id", id).select("id").single());
     },
     async salvarAcesso(a, novo, entrada) {
-      const { entrou: _, ...acesso } = a;
+      const { entrou: _, foto: _f, fotoUrl: _u, ...acesso } = a;
       return (await funcao<{ convite?: string }>("acesso", { acesso, novo, ...entrada })).convite;
     },
     async recusarPedido(email) { await q(s.from("pedidos").update({ recusado: true }).eq("email", email).select("email").single()); },
-    async excluirAcesso(email) { await q(s.from("acessos").delete().eq("email", email).select("email").single()); },
+    async excluirAcesso(email) { const { data } = await s.from("acessos").select("foto").eq("email", email).maybeSingle(); if (data?.foto) await s.storage.from("fotos").remove([data.foto]); await q(s.from("acessos").delete().eq("email", email).select("email").single()); },
   };
 }

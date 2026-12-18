@@ -18,6 +18,8 @@ export interface Api {
   entrarDemo(papel: Papel): Promise<void>;
   entrarGoogle(): Promise<void>;
   trocarSenha(nova: string): Promise<void>;
+  /** Troca a foto de perfil de quem está logado. */
+  salvarFoto(foto: Blob): Promise<void>;
   sair(): Promise<void>;
   carregar(): Promise<Dados>;
   /** foto: Blob troca, null remove, undefined mantém. */
